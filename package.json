@@ -5,6 +5,9 @@
   "keywords": ["pi", "coding-agent", "ai-agent", "sandbox", "apple-container", "macos", "llm", "proxy", "egress", "security"],
   "license": "MIT",
   "author": "Paul Hackenberger",
+  "repository": { "type": "git", "url": "git+https://github.com/pkcpkc/pi-apple-container.git" },
+  "homepage": "https://github.com/pkcpkc/pi-apple-container#readme",
+  "bugs": "https://github.com/pkcpkc/pi-apple-container/issues",
   "type": "module",
   "bin": {
     "pibox": "bin/pibox.js"

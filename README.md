@@ -1,6 +1,6 @@
 # pibox
 
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![CI](https://github.com/pkcpkc/pi-apple-container/actions/workflows/ci.yml/badge.svg)](https://github.com/pkcpkc/pi-apple-container/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Run the [pi](https://pi.dev) coding agent in an Apple container. Your API keys stay on the Mac, and the network is

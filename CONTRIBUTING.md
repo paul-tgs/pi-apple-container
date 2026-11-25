@@ -6,7 +6,7 @@ the shape before you write it.
 ## Setup
 
 ```sh
-git clone <this repo> && cd pi-apple-container
+git clone https://github.com/pkcpkc/pi-apple-container.git && cd pi-apple-container
 npm install          # also builds dist/
 npm link             # `pibox` on your PATH, running this checkout
 ```
