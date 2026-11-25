@@ -1,0 +1,9 @@
+# Optional. Without this file pibox runs with the defaults.
+dockerfile: ./Dockerfile      # the base image as is; add tools there
+
+# Let package installs through
+egress:
+  allow:
+    - registry.npmjs.org
+    - pypi.org
+    - files.pythonhosted.org

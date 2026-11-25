@@ -1,0 +1,23 @@
+# An app that drives pi in a box (e.g. a chat panel in your own app), as a runnable demo: node app.mjs
+#
+# - pi talks to the app's LLM endpoint and calls the app's tool API, both through the proxy: the app's real
+#   token (APP_TOKEN, in the app's environment) never enters the box; pi gets the per-run token instead.
+# - pi writes its result to ./out, a folder on the Mac; the app reads it when the turn ends.
+# - No project folder, no internet, no sessions kept: the app keeps its own state.
+name: host-app-demo
+dockerfile: ./Dockerfile      # pandoc, to turn the result into other formats
+pi: ./pi                      # models.json: provider "app" → the app's /v1; extensions/app-tools.ts
+workdir: false
+outputs: ./out
+sessions: ephemeral           # or one folder per chat, set by the app: sessions: ${CHAT_SESSION_DIR}
+
+llm:
+  app: { secret: env:APP_TOKEN }                # upstream from pi/models.json
+services:
+  app:
+    url: http://127.0.0.1:${APP_PORT:-18790}
+    secret: env:APP_TOKEN
+    export: { url: APP_URL, token: APP_TOKEN }  # what pi/extensions/app-tools.ts reads
+
+egress: { allow: [] }
+resources: { memory: 1g, cpus: 2 }
