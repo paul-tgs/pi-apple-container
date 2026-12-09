@@ -61,6 +61,8 @@ handed it, and never get your keys.
 - **Rules per binary, method or path:** there is no supervisor inside the box.
 - **`env` and `pass_env`:** these are visible in the box. For keys, use `services:` with `secret:`.
 - **Read-write mounts:** the agent can change or delete files there.
+- **Git on the Mac while a box runs:** the guard puts config back when the run ends. Until then, git you run yourself
+  in that repository (or an IDE's git) could pick up a filter or hook path the box just set.
 - **Without the pf anchor:** a box may reach services on the Mac that listen on all interfaces (unverified).
 - **Builds through the gate:** they run agent-written code on the Mac (build phases, SwiftPM plugins, Gradle scripts,
   tests). agent-gate runs them under `srt` with `denyRead` on credentials; that is the main remaining risk.

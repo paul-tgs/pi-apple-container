@@ -371,14 +371,20 @@ function boxes(): number {
     return 0;
   }
   for (const b of all) {
-    const dirty = uncommitted(b.worktree);
-    let commits = 0;
-    try {
-      commits = pendingCommits(b).length;
-    } catch {
-      // the repository may have moved
+    // A running box could re-plant git config between the guard and git: no host-side git on it until it stops
+    const up = readUpFile(boxUpPath(b.id));
+    const running = !!up && isAlive(up.pid);
+    let state = 'running';
+    if (!running) {
+      const dirty = uncommitted(b);
+      let commits = 0;
+      try {
+        commits = pendingCommits(b).length;
+      } catch {
+        // the repository may have moved
+      }
+      state = dirty === null ? 'worktree missing' : `${commits} commit${commits === 1 ? '' : 's'}${dirty.length ? `, ${dirty.length} uncommitted` : ''}`;
     }
-    const state = dirty === null ? 'worktree missing' : `${commits} commit${commits === 1 ? '' : 's'}${dirty.length ? `, ${dirty.length} uncommitted` : ''}`;
     console.log(`${bold(b.id)}  ${b.branch.padEnd(16)} ${state.padEnd(28)} ${dim(`${b.worktree}  ${b.subnet}${b.simulator ? `  sim ${b.simulator}` : ''}`)}`);
   }
   return 0;
@@ -398,6 +404,8 @@ async function push(args: string[]): Promise<number> {
   const id = args[0];
   if (!id) throw new ConfigError('applebox push <id> [--remote <name>] [--yes]');
   const box = mustReadBox(id);
+  const up = readUpFile(boxUpPath(box.id));
+  if (up && isAlive(up.pid)) throw new BoxError(`Box ${id} is running (${up.container}); stop it before pushing`);
   const commits = pendingCommits(box);
   if (!commits.length) {
     console.log(`Box ${id}: nothing to push (${box.branch} is at its base)`);
@@ -406,7 +414,7 @@ async function push(args: string[]): Promise<number> {
   console.log(`${bold(box.branch)} → ${remote}: ${commits.length} commit${commits.length === 1 ? '' : 's'}`);
   for (const c of commits.slice(0, 30)) console.log(`  ${c}`);
   if (commits.length > 30) console.log(dim(`  … and ${commits.length - 30} more`));
-  const dirty = uncommitted(box.worktree);
+  const dirty = uncommitted(box);
   if (dirty?.length) console.log(dim(`  (${dirty.length} uncommitted change${dirty.length === 1 ? '' : 's'} stay behind)`));
   if (!yes && !(await confirm('Push it?'))) {
     console.log(process.stdin.isTTY ? 'Not pushed.' : 'Not pushed: review the commits, then push with --yes');

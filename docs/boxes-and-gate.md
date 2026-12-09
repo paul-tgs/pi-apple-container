@@ -37,7 +37,9 @@ The box's config is the worktree's own `applebox.yaml` (commit it to the reposit
   `core.sshCommand`, filter/diff/merge drivers, `include.path`, aliases, credential helpers, `url.*.insteadOf`…)
   are snapshotted at `create` and put back after every run and before `push`/`destroy`. Other changes stay.
   This also applies to plain runs in a repository (`git_guard: false` turns it off).
-- Host-side git (`push`, `destroy`, `boxes`) always runs with `-c core.hooksPath=/dev/null -c core.fsmonitor=false`.
+- Host-side git (`push`, `destroy`, `boxes`) puts the guarded config back first (`git status` alone would run a
+  filter driver the box defined), skips submodules, runs with `-c core.hooksPath=/dev/null -c core.fsmonitor=false`,
+  and does not touch a box while it runs.
 - There is no GitHub token in the box: `applebox push` pushes from the Mac, after you have seen the commits.
 
 ## The firewall

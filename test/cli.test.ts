@@ -33,7 +33,8 @@ afterEach(() => {
 const run = (...argv: string[]) => {
   const fake = fakeContainer();
   return withEnv(
-    { APPLEBOX_HOME: env.APPLEBOX_HOME, APPLEBOX_WORKTREES: env.APPLEBOX_WORKTREES, PI_CODING_AGENT_DIR: env.PI_CODING_AGENT_DIR, CLAUDE_CONFIG_DIR: env.CLAUDE_CONFIG_DIR, APPLEBOX_KEYCHAIN: 'off', APPLEBOX_AGENT: undefined, PATH: `${fake.dir}:${process.env.PATH}` },
+    // HOME too: gate setup writes a LaunchAgent under ~/Library, and a box's DerivedData goes there
+    { HOME: env.HOME, APPLEBOX_HOME: env.APPLEBOX_HOME, APPLEBOX_WORKTREES: env.APPLEBOX_WORKTREES, PI_CODING_AGENT_DIR: env.PI_CODING_AGENT_DIR, CLAUDE_CONFIG_DIR: env.CLAUDE_CONFIG_DIR, APPLEBOX_KEYCHAIN: 'off', APPLEBOX_AGENT: undefined, PATH: `${fake.dir}:${process.env.PATH}` },
     () => main(argv),
   );
 };
@@ -175,6 +176,7 @@ test('firewall shows the anchor and its status; gate setup needs a gate: config'
   assert.equal(await run('gate', 'setup'), 0);
   assert.match(text(), /launchctl bootstrap gui\/\d+ /);
   assert.ok(fs.existsSync(path.join(env.APPLEBOX_HOME!, 'gate', 'sshd_config')));
+  assert.ok(fs.existsSync(path.join(env.HOME!, 'Library', 'LaunchAgents', 'dev.applebox.gate.plist')), 'the LaunchAgent goes into the test HOME');
   out = [];
   assert.equal(await run('doctor'), 1, 'no sshd and no agent-gate: the gate checks fail');
   assert.match(text(), /FAIL {2}no gate sshd on 127\.0\.0\.1:1\b/);

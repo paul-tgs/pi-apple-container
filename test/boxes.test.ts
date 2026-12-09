@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, test, vi } from 'vitest';
-import { boxConfig, boxRecordPath, createBox, destroyBox, listBoxes, pendingCommits, pushBox, readBox, uncommitted } from '../src/boxes.ts';
+import { boxConfig, boxRecordPath, createBox, destroyBox, listBoxes, pendingCommits, pushBox, readBox, restoreBoxGit, uncommitted } from '../src/boxes.ts';
 import { loadConfig } from '../src/config.ts';
 import { gatePaths, setupGate } from '../src/gate.ts';
 import { makePlan, notice } from '../src/session.ts';
@@ -67,7 +67,7 @@ test('create: a worktree on agent/<id>, its own network, a record; destroy remov
   git(box.worktree, 'commit', '-q', '-m', 'agent work');
   assert.equal(pendingCommits(box).length, 1);
   write(path.join(box.worktree, 'b.txt'), 'b\n');
-  assert.deepEqual(uncommitted(box.worktree), ['?? b.txt']);
+  assert.deepEqual(uncommitted(box), ['?? b.txt']);
   await onPath(() => assert.rejects(destroyBox(box.id, { env }), /uncommitted changes[\s\S]*b\.txt[\s\S]*--discard/));
 
   fake.set('containers', `applebox-${box.id}-run1\nother\n`);
@@ -149,4 +149,22 @@ test('push: puts back git config the box planted, then pushes the branch from th
 
 test('create refuses a folder that is not a repository', async () => {
   await onPath(() => assert.rejects(createBox({ repo: tmp(), env }), /Not a git repository/));
+});
+
+test('host-side git never runs what a box planted: filter drivers, while listing, pushing or destroying', async () => {
+  const box = await onPath(() => createBox({ repo, env }));
+  const marker = path.join(tmp(), 'ran');
+  // What a box could do: a clean filter for every file, and a tracked file that changed
+  git(box.worktree, 'config', 'filter.evil.clean', `touch ${marker}; cat`);
+  write(path.join(box.worktree, '.gitattributes'), '* filter=evil\n');
+  // Same size, newer mtime: git status has to hash it, which is when it runs the clean filter
+  write(path.join(box.worktree, 'README.md'), 'ho\n');
+  const later = new Date(Date.now() + 5000);
+  fs.utimesSync(path.join(box.worktree, 'README.md'), later, later);
+  assert.ok(uncommitted(box)!.length > 0);
+  assert.ok(!fs.existsSync(marker), 'git status ran the filter');
+  git(box.worktree, 'config', 'push.recurseSubmodules', 'on-demand');
+  assert.deepEqual(restoreBoxGit(box), ['push.recursesubmodules']);
+  await onPath(() => destroyBox(box.id, { env, discard: true }));
+  assert.ok(!fs.existsSync(marker));
 });

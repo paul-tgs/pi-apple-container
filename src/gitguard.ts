@@ -16,6 +16,7 @@ export const DANGEROUS_KEYS: readonly RegExp[] = [
   /^remote\..+\.(uploadpack|receivepack|proxy|vcs)$/,
   /^(uploadpack\.packobjectshook|http\.proxy|https\.proxy|http\..+\.proxy|protocol\.allow|protocol\..+\.allow|url\..+\.(insteadof|pushinsteadof))$/,
   /^(pager\.|instaweb\.|sendemail\.)|^(web\.browser|browser\..+\.(cmd|path)|man\..+\.(cmd|path))$/,
+  /^(submodule\.recurse|submodule\..+\.update|push\.recursesubmodules|fetch\.recursesubmodules|status\.submodulesummary)$/,
 ];
 
 export const isDangerous = (key: string): boolean => DANGEROUS_KEYS.some((re) => re.test(key.toLowerCase()));

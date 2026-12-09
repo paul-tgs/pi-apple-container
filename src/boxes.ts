@@ -183,10 +183,20 @@ function cloneSimulator(golden: string, name: string): string {
   return udid!;
 }
 
-/** Uncommitted changes in a worktree (`git status --porcelain`), or null when it is gone. */
-export function uncommitted(worktree: string): string[] | null {
-  if (!fs.existsSync(worktree)) return null;
-  return hostGit(worktree, ['status', '--porcelain']).split('\n').filter(Boolean);
+/**
+ * Puts back the execution-capable git config the box set since `create`. Every host-side git call on a box goes after
+ * this: `git status` alone runs filter drivers the box may have defined (`filter.x.clean` + .gitattributes).
+ */
+export function restoreBoxGit(box: BoxRecord): string[] {
+  return restoreGit(box.git_guard);
+}
+
+/** Uncommitted changes in a box's worktree (`git status --porcelain`), or null when it is gone. Not while it runs. */
+export function uncommitted(box: BoxRecord): string[] | null {
+  if (!fs.existsSync(box.worktree)) return null;
+  restoreBoxGit(box);
+  // Submodules have config of their own that the guard does not cover: git on the Mac stays out of them
+  return hostGit(box.worktree, ['status', '--porcelain', '--ignore-submodules=all']).split('\n').filter(Boolean);
 }
 
 export interface DestroyOptions {
@@ -204,8 +214,7 @@ export async function destroyBox(id: string, opts: DestroyOptions = {}): Promise
   const env = opts.env ?? process.env;
   const backend = opts.backend ?? appleContainer;
   const box = mustReadBox(id, env);
-  restoreGit(box.git_guard);
-  const dirty = uncommitted(box.worktree);
+  const dirty = uncommitted(box);
   if (dirty?.length && !opts.discard) {
     throw new BoxError(`Box ${id} has uncommitted changes in ${box.worktree}:\n${dirty.slice(0, 10).map((l) => `  ${l}`).join('\n')}\nCommit them, or destroy with --discard.`);
   }
@@ -233,13 +242,14 @@ export async function destroyBox(id: string, opts: DestroyOptions = {}): Promise
 
 /** The commits a push would send: `git log` from the base to the box's branch. */
 export function pendingCommits(box: BoxRecord): string[] {
-  return hostGit(box.repo, ['log', '--oneline', '--no-decorate', `${box.base}..${box.branch}`]).split('\n').filter(Boolean);
+  restoreBoxGit(box);
+  return hostGit(box.repo, ['log', '--oneline', '--no-decorate', '--no-show-signature', `${box.base}..${box.branch}`]).split('\n').filter(Boolean);
 }
 
 /** `applebox push`: puts back git config the box changed, then pushes its branch from the Mac. */
 export function pushBox(box: BoxRecord, remote = 'origin'): string[] {
-  const reverted = restoreGit(box.git_guard);
+  const reverted = restoreBoxGit(box);
   if (!/^[A-Za-z0-9_.-]+$/.test(remote)) throw new ConfigError(`Bad remote name: ${remote}`);
-  hostGit(box.repo, ['push', remote, `${box.branch}:${box.branch}`], { inherit: true });
+  hostGit(box.repo, ['push', '--no-recurse-submodules', remote, `${box.branch}:${box.branch}`], { inherit: true });
   return reverted;
 }
